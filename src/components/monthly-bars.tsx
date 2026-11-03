@@ -24,21 +24,32 @@ function short(n: number): string {
  * 月ごとの支出の棒グラフ（1系列なので凡例は出さない。見出しが系列名）。
  *
  * 数字は棒の上に全部並べず、上の読み取り欄に1つだけ出す。触れている月（なければ選択中の月）の値。
- * iPhone にはホバーが無いので、棒は押すとその月の分析に移るリンクにしてある。
+ * iPhone にはホバーが無いので、棒を押すとその月の値を読み取り欄に出す。押しただけでは移らない
+ * （以前は棒がリンクで、値を見たいだけなのに分析の月が変わって面倒だった。2026-11-03）。
+ * 選択中と違う月を出しているときだけ、読み取り欄の横に「この月を見る」リンクを出す。
  * 縦軸は 0・半分・上限 の3本だけ。線は目立たない色にする。
  */
 export function MonthlyBars({ bars, selected }: { bars: MonthBar[]; selected: string }) {
   const [hover, setHover] = useState<string | null>(null);
+  // 押した月は、指やマウスが離れても残す（ホバーだけだとリンクへ動かす間に消える）
+  const [picked, setPicked] = useState<string | null>(null);
   const top = niceCeil(Math.max(...bars.map((b) => b.amount), 0));
   const ticks = [top, top / 2, 0];
-  const shown = bars.find((b) => b.ym === (hover ?? selected)) ?? bars[bars.length - 1];
+  const shown = bars.find((b) => b.ym === (hover ?? picked ?? selected)) ?? bars[bars.length - 1];
 
   return (
     <figure>
-      <p className="text-sm tabular-nums" aria-live="polite">
-        <span className="text-slate-400">{shown.label}</span>{" "}
-        <span className="font-semibold text-slate-100">{yen(shown.amount)}</span>
-      </p>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-sm tabular-nums" aria-live="polite">
+          <span className="text-slate-400">{shown.label}</span>{" "}
+          <span className="font-semibold text-slate-100">{yen(shown.amount)}</span>
+        </p>
+        {shown.ym !== selected && (
+          <Link href={`/analysis?month=${shown.ym}`} className="shrink-0 py-1 text-xs text-emerald-400">
+            この月を見る →
+          </Link>
+        )}
+      </div>
       <div className="mt-3 flex gap-2">
         {/* 縦軸の目盛り */}
         <div className="relative h-36 w-9 shrink-0 text-right text-[10px] text-slate-500 tabular-nums">
@@ -62,14 +73,15 @@ export function MonthlyBars({ bars, selected }: { bars: MonthBar[]; selected: st
             {bars.map((b) => {
               const active = b.ym === selected;
               return (
-                <Link
+                <button
                   key={b.ym}
-                  href={`/analysis?month=${b.ym}`}
+                  type="button"
                   aria-label={`${b.label} ${yen(b.amount)}`}
-                  aria-current={active ? "page" : undefined}
+                  aria-pressed={b.ym === shown.ym}
                   onPointerEnter={() => setHover(b.ym)}
                   onFocus={() => setHover(b.ym)}
                   onBlur={() => setHover(null)}
+                  onClick={() => setPicked(b.ym)}
                   // 当たり判定は棒より大きく、列の高さいっぱいにとる
                   className="relative flex h-full flex-1 items-end"
                 >
@@ -78,10 +90,10 @@ export function MonthlyBars({ bars, selected }: { bars: MonthBar[]; selected: st
                     style={{
                       height: `${Math.max((b.amount / top) * 100, b.amount > 0 ? 2 : 0)}%`,
                       background: "#3987e5",
-                      opacity: active || hover === b.ym ? 1 : 0.45,
+                      opacity: active || b.ym === shown.ym ? 1 : 0.45,
                     }}
                   />
-                </Link>
+                </button>
               );
             })}
           </div>
@@ -95,7 +107,7 @@ export function MonthlyBars({ bars, selected }: { bars: MonthBar[]; selected: st
           </div>
         </div>
       </div>
-      <figcaption className="sr-only">月ごとの支出。棒を押すとその月の分析を表示します</figcaption>
+      <figcaption className="sr-only">月ごとの支出。棒を押すとその月の額を表示します</figcaption>
     </figure>
   );
 }
