@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { indistinguishableCards } from "@/lib/card-statements";
+import { isPlaceholderMerchant } from "@/lib/normalize";
 import type { TxType } from "@/lib/types";
 
 /**
@@ -84,15 +85,6 @@ async function isIndistinguishableCard(
     payment_account_id: string | null;
   }[];
   return indistinguishableCards(accounts, toAccountId).length > 0;
-}
-
-/**
- * 店名の代わりに入る決まり文句か。
- * ポケットカードの利用通知は店名を出さず「ポケットカード加盟店」等しか入らない（13章）。
- * これをルールとして覚えると、そのカードの以後の利用がすべて同じ費目になる。
- */
-function isPlaceholderMerchant(normalized: string): boolean {
-  return normalized.endsWith("加盟店") || normalized.endsWith("キヤツシング");
 }
 
 /**

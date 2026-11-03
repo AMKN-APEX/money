@@ -1,4 +1,4 @@
-import { normalizeMerchant } from "./normalize";
+import { isPlaceholderMerchant, normalizeMerchant } from "./normalize";
 import type { TxStatus } from "./types";
 
 /**
@@ -36,13 +36,6 @@ export type MergeDecision =
 /** 速報の配信と利用日のずれをどこまで許すか */
 const DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/**
- * 店名が出ないカードの、店名の代わりに入っている文字列。
- * ポケットカードは「ポケットカード加盟店」「VISA加盟店」等しか出さない（13章）。
- * これらは店名として比較しても意味がないので、金額と日付だけで照合する。
- */
-const PLACEHOLDER = /加盟店$|キヤツシング/;
 
 export function findEmailMatch(
   row: MergeTarget,
@@ -83,7 +76,8 @@ function within(a: string, b: string): boolean {
 }
 
 function comparable(merchant: string): boolean {
-  return merchant !== "" && !PLACEHOLDER.test(merchant);
+  // 店名が出ないカードの決まり文句は、店名として比べても意味がない。金額と日付だけで照合する
+  return merchant !== "" && !isPlaceholderMerchant(merchant);
 }
 
 /**

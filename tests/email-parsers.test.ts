@@ -8,7 +8,7 @@ import { kyotoEmailParser } from "../src/lib/parsers/email/kyoto";
 import { rakutenEmailParser } from "../src/lib/parsers/email/rakuten";
 import { paypaycardEmailParser } from "../src/lib/parsers/email/paypaycard";
 import { splitUsageKind, toDateTime, toYen } from "../src/lib/parsers/email/text";
-import { normalizeMerchant } from "../src/lib/normalize";
+import { isPlaceholderMerchant, normalizeMerchant } from "../src/lib/normalize";
 import { classify, type Rule } from "../src/lib/rules";
 import {
   findEmailMatch,
@@ -250,6 +250,14 @@ test("重複排除: 店名が出ないカードは金額と日付だけで判断
     [emailTx({ id: "a", amount: 6525, merchant_normalized: "ポケツトカード加盟店" })],
   );
   assert.equal(d.kind, "merge");
+});
+
+test("決まり文句: 括弧付きの「Mastercard加盟店（買物）」も店名ではないと分かる", () => {
+  // 正規化で括弧が消えて「…加盟店買物」になる。末尾で見ていたので覚えてしまっていた
+  assert.equal(isPlaceholderMerchant(normalizeMerchant("Mastercard加盟店（買物）")), true);
+  assert.equal(isPlaceholderMerchant(normalizeMerchant("ポケットカード加盟店")), true);
+  assert.equal(isPlaceholderMerchant(normalizeMerchant("ネットキャッシング")), true);
+  assert.equal(isPlaceholderMerchant(normalizeMerchant("ZOZOTOWN")), false);
 });
 
 test("重複排除: 店名で絞れないまま候補が複数なら、取り違えずに人へ渡す", () => {

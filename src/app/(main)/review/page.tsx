@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { loadMasters } from "@/lib/queries";
 import { shortDate, yen } from "@/lib/format";
+import { isPlaceholderMerchant } from "@/lib/normalize";
 import type { Category, Transaction } from "@/lib/types";
 import { resolvePending } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
@@ -103,17 +104,23 @@ export default async function ReviewPage() {
                 </select>
               </div>
 
-              <label className="mt-3 flex items-center gap-2 text-xs text-slate-400">
-                <input
-                  type="checkbox"
-                  name="learn"
-                  defaultChecked
-                  className="h-4 w-4 rounded border-slate-600 bg-slate-950"
-                />
-                この摘要を覚えて、次から自動で分類する
-              </label>
+              {t.merchant_normalized && isPlaceholderMerchant(t.merchant_normalized) ? (
+                // 「Mastercard加盟店（買物）」等は店名ではない。覚えると以後の利用がすべて同じ費目になる
+                <p className="mt-3 text-xs text-slate-500">
+                  店名が出ない摘要なので、この分類は覚えません（この1件だけに付けます）
+                </p>
+              ) : (
+                <label className="mt-3 flex items-center gap-2 text-xs text-slate-400">
+                  <input
+                    type="checkbox"
+                    name="learn"
+                    className="h-4 w-4 rounded border-slate-600 bg-slate-950"
+                  />
+                  この摘要を覚えて、次から自動で分類する
+                </label>
+              )}
 
-              {t.merchant_normalized && (
+              {t.merchant_normalized && !isPlaceholderMerchant(t.merchant_normalized) && (
                 <p className="mt-1 text-xs text-slate-600">
                   覚える条件: 摘要が「{t.merchant_normalized}」で始まるもの
                   {accountType.get(t.account_id) === "credit_card" && t.type === "expense"

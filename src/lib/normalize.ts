@@ -62,3 +62,13 @@ export function matchesPattern(
       return new RegExp(pattern).test(normalizedMerchant);
   }
 }
+
+/**
+ * 店名の代わりに入る決まり文句か（正規化済みの摘要で判定する）。
+ * ポケットカードの利用通知は店名を出さず「ポケットカード加盟店」「MASTERCARD加盟店(買物)」
+ * 等しか入らない（13章）。正規化で括弧が消えて「…加盟店買物」になるため、末尾ではなく
+ * 含むかどうかで見る（末尾で見ていたので Mastercard の分を覚えてしまっていた。2026-11）。
+ */
+export function isPlaceholderMerchant(normalized: string): boolean {
+  return /加盟店|キヤツシング/.test(normalized);
+}
