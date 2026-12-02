@@ -51,6 +51,12 @@ export type ParseResult = {
   statements?: StatementBill[];
   periodFrom: string | null;
   periodTo: string | null;
+  /**
+   * CSVを銀行からダウンロードした日（YYYY-MM-DD）。分からなければ null / 未設定。
+   * 最後の明細より後でも、ダウンロード前日までは「取引が無かった」と確かめられている。
+   * 月末に取引が無いだけで、その月を未取込と出さないために使う（9.4）
+   */
+  downloadedOn?: string | null;
   /** 致命的ではないが利用者に見せたい注意 */
   warnings: string[];
   /** パースそのものが失敗した理由。null なら成功 */

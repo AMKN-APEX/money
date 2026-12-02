@@ -16,6 +16,7 @@ import { cardForPayment, indistinguishableCards, type Statement } from "@/lib/ca
 import { lastKnownBalance, verifyBalanceChain, type ChainIssue } from "@/lib/parsers/balance-chain";
 import type { ParsedRow, ParserId, StatementBill } from "@/lib/parsers/types";
 import { todayJst } from "@/lib/format";
+import { completeThrough } from "@/lib/import-window";
 import type { Account, TxType } from "@/lib/types";
 
 const PARSERS = {
@@ -180,6 +181,7 @@ export async function importCsv(_prev: ImportState, formData: FormData): Promise
       checkGap,
       refundCategoryId,
       payee,
+      parsed.downloadedOn ?? null,
     );
     if ("error" in result) return fail(result.error);
     summaries.push(result.summary);
@@ -288,11 +290,14 @@ async function importGroup(
   checkGap: boolean,
   refundCategoryId: string | null,
   payee: Payee,
+  downloadedOn: string | null,
 ): Promise<{ summary: AccountSummary } | { error: string }> {
   const { account, rows } = group;
   const dates = rows.map((r) => r.date).sort();
   const periodFrom = dates[0];
   const periodTo = dates[dates.length - 1];
+  // 取込済みとみなす最終日。月末に取引が無くても、ダウンロード前日までは漏れが無い（9.4）
+  const coveredTo = completeThrough(periodTo, downloadedOn);
 
   // 9.4: 前回取り込んだ期間との間に空きがあれば知らせる
   const { data: coverage } = await supabase
@@ -459,7 +464,7 @@ async function importGroup(
       filename,
       file_hash: fileHash,
       period_from: periodFrom,
-      period_to: periodTo,
+      period_to: coveredTo,
       row_count: pending.length + merges.length,
       dup_count: skipped,
     })

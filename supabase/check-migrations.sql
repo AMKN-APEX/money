@@ -32,5 +32,13 @@ select
   exists(select 1 from accounts where 'PAYPAYカード' = any(card_patterns)) as "1017_01_paypaycard_email",
   -- 決まり文句から覚えたルールが残っていなければ true
   not exists(select 1 from rules where pattern like '%加盟店%')   as "1103_01_placeholder_rules",
+  -- 月末に取引の無い銀行CSVが、まだ月の途中までの扱いなら false
+  not exists(select 1 from import_batches b join accounts a on a.id = b.account_id
+              where a.type = 'bank' and b.filename ~ '^(ny)?\d{8}'
+                and b.period_to < least(
+                      to_date(substring(b.filename from '^(?:ny)?(\d{8})'), 'YYYYMMDD') - 1,
+                      (date_trunc('month', b.period_to) + interval '1 month - 1 day')::date)
+                and (b.filename ~ '^ny\d{14}' or b.filename ~ '^\d{12}_\d+'))
+                                                                   as "1202_01_coverage_download_date",
   -- true なら 0923_02 が途中で止まっている（本来は消える列）
   exists(select 1 from col where column_name = 'email_card_pattern')     as "旧列が残っている";

@@ -262,3 +262,13 @@ test("Vpass: カード名は normalizeMerchant を通すとシード済みのパ
   assert.ok(normalizeMerchant("ＡｐｐｌｅＰａｙ／ｉＤ").includes("APPLEPAY/ID"));
   assert.ok(normalizeMerchant("Ａｍａｚｏｎマスター").includes("AMAZON"));
 });
+
+test("ダウンロード日: ゆうちょは出力日時（和暦）、京都銀行はファイル名から取る", () => {
+  const y = yuchoParser.parse(fixture("yucho-sample.csv"), "x.csv", "2026-12-02");
+  assert.equal(y.downloadedOn, "2026-09-22");
+
+  const k = kyotoParser.parse(fixture("kyoto-sample.csv"), "ny20260110120000.csv", "2026-01-10");
+  assert.equal(k.downloadedOn, "2026-01-10");
+  const unknown = kyotoParser.parse(fixture("kyoto-sample.csv"), "renamed.csv", "2026-01-10");
+  assert.equal(unknown.downloadedOn, null);
+});

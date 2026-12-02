@@ -104,6 +104,7 @@ export const kyotoParser: BankParser = {
       rows,
       periodFrom: dates[0],
       periodTo: dates[dates.length - 1],
+      downloadedOn: downloadDateFromFilename(filename),
       warnings,
       error: null,
     };

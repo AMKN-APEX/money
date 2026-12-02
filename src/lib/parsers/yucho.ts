@@ -114,6 +114,7 @@ export const yuchoParser: BankParser = {
       rows,
       periodFrom: dates[0],
       periodTo: dates[dates.length - 1],
+      downloadedOn: outputDate(table.slice(0, headerIndex)),
       warnings,
       error: null,
     };
@@ -130,6 +131,18 @@ function declaredCount(preamble: string[][]): number | null {
     const line = row.join(",");
     const m = line.match(/明細件数[：:]\s*(\d+)/);
     if (m) return Number(m[1]);
+  }
+  return null;
+}
+
+/** 「出力日時：令和 08 年 09 月 22 日 17 時 36 分」から日付を取る。西暦 = 令和年 + 2018 */
+export function outputDate(preamble: string[][]): string | null {
+  for (const row of preamble) {
+    const m = row.join(",").match(/出力日時[：:]\s*令和\s*(\d+)\s*年\s*(\d+)\s*月\s*(\d+)\s*日/);
+    if (m) {
+      const iso = `${Number(m[1]) + 2018}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+      return Number.isNaN(Date.parse(iso)) ? null : iso;
+    }
   }
   return null;
 }

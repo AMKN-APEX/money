@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addMonths, lastDayOf, missingMonths } from "../src/lib/import-window";
+import { addMonths, completeThrough, lastDayOf, missingMonths } from "../src/lib/import-window";
 
 test("addMonths は年をまたいでも正しい", () => {
   assert.equal(addMonths("2026-01", -1), "2025-12");
@@ -80,4 +80,50 @@ test("カードは最後の利用が月末でなくても、その月を取込�
     monthClosed: true,
   });
   assert.deepEqual(got, []);
+});
+
+test("銀行CSV: 最後の明細より後も、ダウンロード前日までは取込済みとみなす", () => {
+  // 12/1 に取ったCSVの最後の明細が 11/25。11月はもう埋まっている
+  assert.equal(completeThrough("2026-11-25", "2026-12-01"), "2026-11-30");
+  // 月の途中で取ったなら前日まで
+  assert.equal(completeThrough("2026-11-10", "2026-11-20"), "2026-11-19");
+  // 期間を絞ったCSVかもしれないので、最後の明細の月より先には伸ばさない
+  assert.equal(completeThrough("2026-10-10", "2026-12-05"), "2026-10-31");
+  // ダウンロード日が分からなければ伸ばさない
+  assert.equal(completeThrough("2026-11-25", null), "2026-11-25");
+
+  const got = missingMonths({
+    today: "2026-12-02",
+    coveredTo: completeThrough("2026-11-25", "2026-12-01"),
+    monthsBack: 1,
+  });
+  assert.deepEqual(got, []);
+});
+
+test("カードの先月分は、確定明細が出る15日までは催促しない", () => {
+  const early = missingMonths({
+    today: "2026-12-02",
+    coveredTo: "2026-10-28",
+    monthsBack: 2,
+    monthClosed: true,
+  });
+  assert.deepEqual(early, []);
+
+  const later = missingMonths({
+    today: "2026-12-15",
+    coveredTo: "2026-10-28",
+    monthsBack: 2,
+    monthClosed: true,
+  });
+  assert.deepEqual(later.map((m) => m.ym), ["2026-11"]);
+});
+
+test("カードでも、先々月より前の取り残しは月初から催促する", () => {
+  const got = missingMonths({
+    today: "2026-12-02",
+    coveredTo: "2026-09-28",
+    monthsBack: 2,
+    monthClosed: true,
+  });
+  assert.deepEqual(got.map((m) => m.ym), ["2026-10"]);
 });
