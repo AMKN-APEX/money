@@ -27,6 +27,14 @@ test("toYen は全角・カンマ付きの金額を読む", () => {
   assert.equal(toYen(null), null);
 });
 
+test("toYen は通貨コード表記（海外加盟店）の円も読む", () => {
+  assert.equal(toYen("880.00JPY"), 880);
+  assert.equal(toYen("1,980 JPY"), 1980);
+  // 円に端数は無い。円以外の通貨は円換算額が分からないので読まない
+  assert.equal(toYen("880.50JPY"), null);
+  assert.equal(toYen("12.99USD"), null);
+});
+
 test("toDateTime は秒の有無どちらでも読む", () => {
   assert.deepEqual(toDateTime("2026/09/23 16:51:00"), { date: "2026-09-23", time: "16:51:00" });
   assert.deepEqual(toDateTime("ご利用日時:2026/9/3 9:04"), { date: "2026-09-03", time: "09:04" });
@@ -85,6 +93,17 @@ test("三井住友: 項目名が無いHTML由来の本文も読める（保険�
   assert.equal(u.amount, 4950);
   // 行末の利用区分（買物）は切り離す
   assert.equal(u.merchant, "ユニクロ・GU・PLSTオンライン");
+});
+
+test("三井住友: 海外加盟店の `880.00JPY` 表記の金額を読む（実物の形）", () => {
+  const body = fixture("smbc-usage.txt")
+    .replace("◇利用先：サンプルストア／ＮＦＣ", "◇利用先：WL *STEAM PURCHASE")
+    .replace("◇利用金額：2,200円", "◇利用金額：880.00JPY");
+  const r = smbcEmailParser.parse(body);
+
+  assert.equal(r.kind, "usage");
+  assert.equal(r.usages[0].amount, 880);
+  assert.equal(r.usages[0].merchant, "WL *STEAM PURCHASE");
 });
 
 test("三井住友: キャッシングは自動確定させない", () => {

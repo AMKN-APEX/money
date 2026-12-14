@@ -30,10 +30,16 @@ export function valueAfter(lines: string[], heading: string): string | null {
   return null;
 }
 
-/** `6,525円` → 6525。円が無い / 0以下なら null */
+/**
+ * `6,525円` → 6525。円が無い / 0以下なら null。
+ *
+ * 海外加盟店（Steam など）の利用では `880.00JPY` と通貨コードで書かれる。
+ * 円に小数は無いので `.00` だけ受け付ける。USD など円以外の通貨は、
+ * 円換算額が分からないので読まない（null）。
+ */
 export function toYen(text: string | null | undefined): number | null {
   if (!text) return null;
-  const m = text.match(/([0-9][0-9,]*)\s*円/);
+  const m = text.match(/([0-9][0-9,]*)\s*円/) ?? text.match(/(?<![0-9.,])([0-9][0-9,]*)(?:\.0+)?\s*JPY\b/i);
   if (!m) return null;
   const n = Number(m[1].replace(/,/g, ""));
   return Number.isFinite(n) && n > 0 ? n : null;
